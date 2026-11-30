@@ -42,7 +42,7 @@ namespace VkRenderer::Resources
         CHECK(castSlangResult(globalResult));
 
         // configure target
-        std::array<slang::CompilerOptionEntry, 3> compilerOptions {
+        std::array<slang::CompilerOptionEntry, 4> compilerOptions {
             slang::CompilerOptionEntry {
                 .name = slang::CompilerOptionName::EmitSpirvDirectly,
                 .value = { .intValue0 = 1 }
@@ -54,8 +54,12 @@ namespace VkRenderer::Resources
             slang::CompilerOptionEntry {
                 .name = slang::CompilerOptionName::GenerateWholeProgram,
                 .value = { .intValue0 = 1 }
-            }
-        };
+            },
+			slang::CompilerOptionEntry {
+				.name = slang::CompilerOptionName::Capability,
+				.value = { .intValue0 = this->globalSession_->findCapability("SPV_KHR_non_semantic_info") }
+			}
+        };		
 
         slang::TargetDesc target {
             .format = SlangCompileTarget::SLANG_SPIRV,
@@ -129,9 +133,19 @@ namespace VkRenderer::Resources
         std::string moduleName = path.stem().generic_string();
         Slang::ComPtr<slang::IBlob> diagnostics;
         Slang::ComPtr<slang::IModule> shaderModule(this->session_->loadModule(moduleName.c_str(), diagnostics.writeRef()));
-        if (diagnostics)
-            return ErrorMessage({ .channel = "resources" }, reinterpret_cast<const char*>(diagnostics->getBufferPointer()));
-        
+
+		if (diagnostics)
+		{
+			if (!shaderModule)
+			{
+				return ErrorMessage({ .channel = "resources" }, reinterpret_cast<const char*>(diagnostics->getBufferPointer()));
+			}
+			else
+			{
+				warn({ .channel = "resources" }, reinterpret_cast<const char*>(diagnostics->getBufferPointer()));
+			}
+		}
+		
         // get all entry points
         std::vector<Slang::ComPtr<slang::IEntryPoint>> slangEntryPoints;
         for (u32 i = 0; i < shaderModule->getDefinedEntryPointCount(); i++)

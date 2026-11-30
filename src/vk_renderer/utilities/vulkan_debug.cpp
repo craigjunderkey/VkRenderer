@@ -10,7 +10,11 @@ namespace VkRenderer::Utilities
         void* pUserData
     )
     {
-        if (messageSeverity >= vk::DebugUtilsMessageSeverityFlagBitsEXT::eError)
+		if (strcmp(pCallbackData->pMessageIdName, "VVL-DEBUG-PRINTF") == 0)
+		{
+			log({ .channel = "vulkan" }, "<PRINTF>  {}", pCallbackData->pMessage);
+		}
+	    else if (messageSeverity >= vk::DebugUtilsMessageSeverityFlagBitsEXT::eError)
         {
             err({ .channel = "vulkan" }, "<{}>  {}", viewVkMessageType(messageTypes), pCallbackData->pMessage);
         }
@@ -20,7 +24,7 @@ namespace VkRenderer::Utilities
         }
         else
         {
-            log({ .channel = "vulkan", .verbosity = 2 }, "<{}>  {}", viewVkMessageType(messageTypes), pCallbackData->pMessage);
+			log({ .channel = "vulkan", .verbosity = 2 }, "<{}>  {}", viewVkMessageType(messageTypes), pCallbackData->pMessage);
         }
 
         return vk::False;

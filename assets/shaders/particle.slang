@@ -30,6 +30,9 @@ struct ParticleFragIn
 
 #define PARTICLES_PER_WORKGROUP 256
 
+const static float TERMINAL_VELOCITY = -2.0;
+const static float FLOOR_PLANE = -2.0;
+
 ParameterBlock<ParticleFrame> frame;
 
 [[vk::push_constant]] ParticleSystemPushConstants constants;
@@ -41,7 +44,7 @@ void applyForces(uint3 threadId : SV_DispatchThreadID)
     uint i = threadId.x;
     frame.currParticles[i].velocity.y = max(
         frame.currParticles[i].velocity.y - 9.8f,   // acceleration due to gravity
-        -2.0                                        // terminal velocity
+        TERMINAL_VELOCITY                           // terminal velocity
     );
 }
 
@@ -50,9 +53,15 @@ void applyForces(uint3 threadId : SV_DispatchThreadID)
 void updatePositions(uint3 threadId : SV_DispatchThreadID)
 {
     uint i = threadId.x;
+
     frame.currParticles[i].posRadius =
         frame.prevParticles[i].posRadius +
         frame.prevParticles[i].velocity * frame.data.dt;
+
+    frame.currParticles[i].posRadius.y = max(
+        frame.currParticles[i].posRadius.y,
+        FLOOR_PLANE
+    );
 }
 
 [shader("vertex")]

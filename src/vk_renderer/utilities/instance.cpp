@@ -104,13 +104,16 @@ namespace VkRenderer::Utilities
             .ppEnabledExtensionNames = extensions.data()
         };
 
-        // enable sync validation layer
-        vk::ValidationFeatureEnableEXT syncValidation = vk::ValidationFeatureEnableEXT::eSynchronizationValidation;
-        vk::ValidationFeaturesEXT syncValidationLayer {
-            .enabledValidationFeatureCount = 1,
-            .pEnabledValidationFeatures = &syncValidation
+        // enable validation features
+		std::array<vk::ValidationFeatureEnableEXT, 2> validationFeatureEnables = {
+			vk::ValidationFeatureEnableEXT::eSynchronizationValidation,
+			vk::ValidationFeatureEnableEXT::eDebugPrintf
+		};
+        vk::ValidationFeaturesEXT validationFeatures {
+            .enabledValidationFeatureCount = validationFeatureEnables.size(),
+            .pEnabledValidationFeatures = validationFeatureEnables.data()
         };
-        createInfo.pNext = &syncValidationLayer;
+        createInfo.pNext = &validationFeatures;
 
         // create the instance
         auto createResult = castVkResult(app.context.createInstance(createInfo));
