@@ -50,7 +50,7 @@ namespace VkRenderer::Particles
         particleSystem.buffers = bufferCreateResult.take();
 
         // initialize particle data
-        auto generateInitialParticleData = [numParticles] (f32 axisSize)
+        auto generateInitialParticleData = [] (u32 numParticles, f32 axisSize)
         {
 			std::random_device randomDevice {};
 			std::mt19937 randomGenerator { randomDevice() };
@@ -64,12 +64,14 @@ namespace VkRenderer::Particles
                 particles[i].posRadius.x = randomFloat(randomGenerator);
                 particles[i].posRadius.y = 2.0f;
                 particles[i].posRadius.z = randomFloat(randomGenerator);
+				particles[i].posRadius.w = 0.05f;
             }
 
             return particles;
         };
 
-		std::vector<Particle> initialParticleData = generateInitialParticleData(particleSystem.axisSize);
+		std::vector<Particle> initialParticleData
+			= generateInitialParticleData(numParticles, particleSystem.axisSize);
 
         // copy initial (CPU) particle data to all (GPU) particle buffers
         auto copyResult = [&app, &buffers = particleSystem.buffers, &initialParticleData]
@@ -109,7 +111,7 @@ namespace VkRenderer::Particles
         std::shared_ptr<vk::raii::PipelineLayout> layout = layoutResult.take();
 
         // create shader module
-        Resources::Shader& shader = app.resources.get<Resources::Shader>("particle");
+        Resources::Shader& shader = app.resources.get<Resources::Shader>("particle_compute");
 
         auto moduleResult = [&device = app.device, &shader] -> Result<vk::raii::ShaderModule, ErrorMessage>
         {
@@ -144,12 +146,12 @@ namespace VkRenderer::Particles
             CHECK_KEEP(pipelineResult);
             vk::raii::Pipeline pipeline = pipelineResult.take();
 
-            Utilities::FatPipeline fatty = {
+            Utilities::FatPipeline fatPipeline = {
                 .pipeline = std::move(pipeline),
                 .layout = std::move(layout)
             };
 
-            return fatty;
+            return fatPipeline;
         };
 
         // create some friggin pipelines!

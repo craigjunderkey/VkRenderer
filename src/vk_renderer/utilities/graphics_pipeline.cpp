@@ -127,7 +127,7 @@ namespace VkRenderer::Utilities
     Result<Unit, ErrorMessage> createParticleRenderPipeline(App& app, PipelineBuilder& pipelineBuilder)
     {
         // make programmable stages
-        Shader& shader = app.resources.get<Shader>("particle");
+        Shader& shader = app.resources.get<Shader>("particle_render");
         auto moduleResult = createShaderModule(app, shader);
         CHECK_KEEP(moduleResult);
         vk::raii::ShaderModule shaderModule = moduleResult.take();
@@ -160,17 +160,28 @@ namespace VkRenderer::Utilities
         CHECK_KEEP(layoutResult);
         pipelineBuilder.layout = layoutResult.take();
 
-        // vertex input
-        pipelineBuilder.vertBindingDescriptions = { Particles::getParticleVertexBinding() };
+        // vertex input (point)
+		/*
+		pipelineBuilder.vertBindingDescriptions = { Particles::getParticleVertexBinding() };
         pipelineBuilder.vertAttributeDescriptions.clear();
         for (const auto& desc : Particles::getParticleVertexAttributes())
         {
             pipelineBuilder.vertAttributeDescriptions.emplace_back(desc);
         }
+		*/
+
+		// vertex input (mesh)
+	    pipelineBuilder.vertBindingDescriptions = { VertexInfo::bindingDescription() };
+		pipelineBuilder.vertAttributeDescriptions.clear();
+        for (const auto& desc : VertexInfo::attributeDescriptions())
+        {
+            pipelineBuilder.vertAttributeDescriptions.emplace_back(desc);            
+        }
 
         // topology
-        pipelineBuilder.inputAssembly.topology = vk::PrimitiveTopology::ePointList;
-
+        //pipelineBuilder.inputAssembly.topology = vk::PrimitiveTopology::ePointList;
+		pipelineBuilder.inputAssembly.topology = vk::PrimitiveTopology::eTriangleList;
+		
         // build pipeline
         auto pipelineBuildResult = pipelineBuilder.build(app);
         CHECK_KEEP(pipelineBuildResult);

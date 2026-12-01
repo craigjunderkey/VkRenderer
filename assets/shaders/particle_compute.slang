@@ -12,22 +12,6 @@ struct ParticleSystemPushConstants
     float4x4 viewProjection;
 };
 
-struct ParticleVertIn
-{
-    float4 posRadius;
-};
-
-struct ParticleVertOut
-{
-    float4 position : SV_Position;
-    float radius : SV_PointSize;
-};
-
-struct ParticleFragIn
-{
-    float4 position : SV_Position;
-}
-
 #define PARTICLES_PER_WORKGROUP 256
 
 const static float TERMINAL_VELOCITY = -2.0;
@@ -64,18 +48,3 @@ void updatePositions(uint3 threadId : SV_DispatchThreadID)
     );
 }
 
-[shader("vertex")]
-ParticleVertOut mainVertex(ParticleVertIn in)
-{
-    ParticleVertOut out;
-    out.position = mul(constants.viewProjection, float4(in.posRadius.xyz, 1.0));
-    out.radius = in.posRadius.w;
-
-    return out;
-}
-
-[shader("fragment")]
-float4 mainFragment(ParticleFragIn in) : SV_Target
-{
-    return float4(1.0, 1.0, 1.0, 1.0);
-}

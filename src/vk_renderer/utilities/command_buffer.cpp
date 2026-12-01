@@ -87,7 +87,6 @@ namespace VkRenderer::Utilities
             );
 
             // 3a. bind compute pipeline
-            //hai
             FatPipeline& pipeline = app.pipelines.get(pipelineName);
             cmdBuffer->bindPipeline(vk::PipelineBindPoint::eCompute, *pipeline);
 
@@ -131,7 +130,6 @@ namespace VkRenderer::Utilities
         cmdBuffer->begin({});
 
         // before we start rendering, transition resolve image to optimal layout
-        // TODO: make FatSwapchain
         vk::ImageMemoryBarrier2 imageBarrier {
             .srcStageMask = vk::PipelineStageFlagBits2::eColorAttachmentOutput,
             .srcAccessMask = {}, // memory is already available; no writes to flush
@@ -150,7 +148,10 @@ namespace VkRenderer::Utilities
                 .layerCount = 1
             }
         };
-        cmdBuffer->pipelineBarrier2(vk::DependencyInfo { .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &imageBarrier });
+        cmdBuffer->pipelineBarrier2(vk::DependencyInfo {
+				.imageMemoryBarrierCount = 1,
+				.pImageMemoryBarriers = &imageBarrier
+		});
 
         // then transition color attachment image to optimal layout
         cmdBuffer.addImageBarrier(
@@ -369,8 +370,11 @@ namespace VkRenderer::Utilities
         );
 
         // draw points
-        cmdBuffer->bindVertexBuffers(0, **app.particleSystem.buffers[app.frameIndex], { 0 });
-        cmdBuffer->draw(app.particleSystem.numParticles, 1, 0, 0);
+        //cmdBuffer->bindVertexBuffers(0, **app.particleSystem.buffers[app.frameIndex], { 0 });
+		//cmdBuffer->draw(app.particleSystem.numParticles, 1, 0, 0);
+		const Geometry::Mesh& particleMesh = app.resources.get<Geometry::Mesh>("sphere");
+		cmdBuffer.bindMesh(particleMesh);
+		cmdBuffer.drawMesh(particleMesh, app.particleSystem.numParticles);
     }
 
     void endRender(App& app, u32 imageIndex)

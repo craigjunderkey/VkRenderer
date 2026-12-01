@@ -21,7 +21,7 @@ namespace VkRenderer::Geometry
                 .binding = 1,
                 .descriptorType = vk::DescriptorType::eStorageBuffer,
                 .descriptorCount = 1,
-                .stageFlags = vk::ShaderStageFlagBits::eCompute
+                .stageFlags = vk::ShaderStageFlagBits::eCompute | vk::ShaderStageFlagBits::eVertex
             },
             vk::DescriptorSetLayoutBinding {
                 .binding = 2,
