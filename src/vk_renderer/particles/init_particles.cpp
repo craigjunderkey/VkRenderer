@@ -5,6 +5,7 @@
 #include "../resources/shader.h"
 #include "../utilities/vulkan_debug.h"
 #include "../utilities/pipeline_builder.h"
+#include <random>
 
 namespace VkRenderer::Particles
 {
@@ -13,7 +14,11 @@ namespace VkRenderer::Particles
 
     Result<ParticleSystem, ErrorMessage> createParticleSystem(App& app, u32 numParticles)
     {
-        ParticleSystem particleSystem = { .numParticles = numParticles };
+        ParticleSystem particleSystem = {
+			.numParticles = numParticles,
+			.axisSize = 2.0f,
+			.numCellsPerAxis = 8
+		};
         
         // create particle buffers
         auto bufferCreateResult = [&app, numParticles]
@@ -45,22 +50,26 @@ namespace VkRenderer::Particles
         particleSystem.buffers = bufferCreateResult.take();
 
         // initialize particle data
-        std::vector<Particle> initialParticleData = [numParticles]
+        auto generateInitialParticleData = [numParticles] (f32 axisSize)
         {
+			std::random_device randomDevice {};
+			std::mt19937 randomGenerator { randomDevice() };
+			std::uniform_real_distribution<float> randomFloat { 0.0f, axisSize };
+			
             std::vector<Particle> particles(numParticles);
-            
-            f32 inc = 2.0 * glm::pi<f32>() / numParticles;
-            f32 spawnRadius = 1.0f;
+			
             for (u32 i = 0; i < numParticles; i++)
             {
                 particles[i] = Particle();
-                particles[i].posRadius.x = spawnRadius * glm::cos(i * inc);
+                particles[i].posRadius.x = randomFloat(randomGenerator);
                 particles[i].posRadius.y = 2.0f;
-                particles[i].posRadius.z = spawnRadius * glm::sin(i * inc);
+                particles[i].posRadius.z = randomFloat(randomGenerator);
             }
 
             return particles;
-        }();
+        };
+
+		std::vector<Particle> initialParticleData = generateInitialParticleData(particleSystem.axisSize);
 
         // copy initial (CPU) particle data to all (GPU) particle buffers
         auto copyResult = [&app, &buffers = particleSystem.buffers, &initialParticleData]

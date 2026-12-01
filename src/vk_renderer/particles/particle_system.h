@@ -9,6 +9,8 @@ namespace VkRenderer::Particles
     {
         std::vector<Geometry::FatBuffer> buffers = {};
         u32 numParticles = 0;
+		f32 axisSize = 0.0f;
+		u32 numCellsPerAxis = 0;
     };
 
     struct ParticleSystemPushConstants
