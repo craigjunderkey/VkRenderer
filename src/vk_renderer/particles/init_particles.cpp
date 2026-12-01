@@ -17,7 +17,9 @@ namespace VkRenderer::Particles
         ParticleSystem particleSystem = {
 			.numParticles = numParticles,
 			.axisSize = 2.0f,
-			.numCellsPerAxis = 8
+			.numCellsPerAxis = 8,
+			.snowRadius = 0.05f,
+			.iceRadius = 0.025f
 		};
         
         // create particle buffers
@@ -50,28 +52,29 @@ namespace VkRenderer::Particles
         particleSystem.buffers = bufferCreateResult.take();
 
         // initialize particle data
-        auto generateInitialParticleData = [] (u32 numParticles, f32 axisSize)
+        auto generateInitialParticleData = [] (u32 numParticles, f32 axisSize, f32 minRadius, f32 maxRadius)
         {
 			std::random_device randomDevice {};
 			std::mt19937 randomGenerator { randomDevice() };
-			std::uniform_real_distribution<float> randomFloat { 0.0f, axisSize };
+			std::uniform_real_distribution<float> randomPosition { 0.0f, axisSize };
+			std::uniform_real_distribution<float> randomRadius { minRadius, maxRadius };
 			
             std::vector<Particle> particles(numParticles);
 			
             for (u32 i = 0; i < numParticles; i++)
             {
                 particles[i] = Particle();
-                particles[i].posRadius.x = randomFloat(randomGenerator);
+                particles[i].posRadius.x = randomPosition(randomGenerator);
                 particles[i].posRadius.y = 2.0f;
-                particles[i].posRadius.z = randomFloat(randomGenerator);
-				particles[i].posRadius.w = 0.05f;
+                particles[i].posRadius.z = randomPosition(randomGenerator);
+				particles[i].posRadius.w = randomRadius(randomGenerator);
             }
 
             return particles;
         };
 
 		std::vector<Particle> initialParticleData
-			= generateInitialParticleData(numParticles, particleSystem.axisSize);
+			= generateInitialParticleData(numParticles, particleSystem.axisSize, particleSystem.iceRadius, particleSystem.snowRadius);
 
         // copy initial (CPU) particle data to all (GPU) particle buffers
         auto copyResult = [&app, &buffers = particleSystem.buffers, &initialParticleData]
