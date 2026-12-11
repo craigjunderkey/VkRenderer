@@ -9,14 +9,17 @@ struct ParticleFrame
 
 struct ParticleSystemPushConstants
 {
-    float4x4 viewProjection; // actually view
+    float4x4 viewProjection;
+	uint particleMaterialId;
 };
 
 struct ParticleVertOut
 {
     float4 position : SV_Position;
+	float2 textureCoordinates;
 };
 
+ParameterBlock<OnCreate> onCreate;
 ParameterBlock<ParticleFrame> frame;
 
 [[vk::push_constant]] ParticleSystemPushConstants constants;
@@ -30,6 +33,8 @@ ParticleVertOut mainVertex(VSInput vertIn, uint instanceId : SV_InstanceID)
 	vertOut.position = float4(particle.posRadius.xyz, 1.0);
 	vertOut.position = mul(constants.viewProjection, vertOut.position);
 	vertOut.position += float4(particle.posRadius.w * vertIn.inPosition, 0.0);
+
+	vertOut.textureCoordinates = vertIn.texCoord;
 	
 	return vertOut;
 }
@@ -37,5 +42,16 @@ ParticleVertOut mainVertex(VSInput vertIn, uint instanceId : SV_InstanceID)
 [shader("fragment")]
 float4 mainFragment(ParticleVertOut in) : SV_Target
 {
-    return float4(1.0, 1.0, 1.0, 1.0);
+	Material particleMaterial = onCreate.materials[constants.particleMaterialId];
+
+	float4 fragColor = onCreate.textures[particleMaterial.diffMap].Sample(
+		onCreate.samplers[particleMaterial.samplerId],
+		in.textureCoordinates);
+
+	if (fragColor.a < 1.0)
+	{
+		discard;
+	}
+		
+    return fragColor;
 }

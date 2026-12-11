@@ -48,6 +48,24 @@ namespace VkRenderer::RenderLoop
             this->samplers_[SamplerName::Clamped] = samplerResult.take();
         }
 
+		// make nearest repeat sampler
+		{
+			vk::SamplerCreateInfo samplerInfo = Texture::defaultSamplerInfo(app);
+			samplerInfo.addressModeU = vk::SamplerAddressMode::eRepeat;
+            samplerInfo.addressModeV = vk::SamplerAddressMode::eRepeat;
+            samplerInfo.addressModeW = vk::SamplerAddressMode::eRepeat;
+			samplerInfo.magFilter = vk::Filter::eNearest;
+			samplerInfo.minFilter = vk::Filter::eNearest;
+
+			auto samplerResult = castVkResult(app.device.createSampler(samplerInfo));
+			if (!samplerResult)
+			{
+				return ErrorMessage({ .channel = "vulkan" }, "Failed to create nearest repeat sampler.");
+			}
+
+			this->samplers_[SamplerName::NearestRepeat] = samplerResult.take();
+		}
+
         return Ok();
     }
 
@@ -69,18 +87,22 @@ namespace VkRenderer::RenderLoop
 
     SamplerName SamplerManager::samplerNameFromString(std::string_view str)
     {
-        if (str.compare("repeat") == 0)
+        if (str == "repeat")
         {
             return SamplerName::Repeat;
         }
-        else if (str.compare("mirrored_repeat") == 0)
+        else if (str == "mirrored_repeat")
         {
             return SamplerName::MirroredRepeat;
         }
-        else if (str.compare("clamped") == 0)
+        else if (str == "clamped")
         {
             return SamplerName::Clamped;
         }
+		else if (str == "nearest_repeat")
+		{
+			return SamplerName::NearestRepeat;
+		}
         else
         {
             return SamplerName::None;

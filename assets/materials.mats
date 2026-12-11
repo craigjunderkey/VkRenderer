@@ -22,5 +22,9 @@
         "texScale": [6.0, 6.0],
         "texOffset": [0.0, 1.5],
         "sampler": "mirrored_repeat"
+    },
+    "snowflake": {
+        "texture": "snowflake",
+        "sampler": "nearest_repeat"
     }
 }

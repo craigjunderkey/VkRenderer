@@ -147,11 +147,12 @@ namespace VkRenderer::Utilities
         // pipeline layout
         PipelineLayoutBuilder layoutBuilder;
         layoutBuilder.descriptorSetLayouts = {
+			*app.resources.bindless().getDescriptorSetLayout(),
             *app.descriptorSetLayout
         };
         layoutBuilder.pushConstantRanges = {
             vk::PushConstantRange {
-                .stageFlags = vk::ShaderStageFlagBits::eVertex,
+                .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment,
                 .offset = 0,
                 .size = sizeof(Particles::ParticleSystemPushConstants)
             }

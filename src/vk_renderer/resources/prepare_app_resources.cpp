@@ -6,6 +6,7 @@
 #include "../geometry/mesh.h"
 #include "../render_loop/material.h"
 #include "../render_loop/cubemap.h"
+#include "../render_loop/sampler_name.h"
 #include "../utilities/vulkan_debug.h"
 
 #include <chrono>
@@ -152,8 +153,16 @@ namespace VkRenderer::Resources
         );
 
         // sampler
-        std::vector<StringId> samplerIdVec = { "repeat", "mirrored_repeat", "clamped" }; // TODO: replace this when samplers become a resource
-        u32 numSamplers = samplerIdVec.size();
+		
+		// TODO: replace this when samplers become a resource
+		std::vector<StringId> samplerIdVec = {
+			"repeat",
+			"mirrored_repeat",
+			"clamped",
+			"nearest_repeat"
+		};
+
+		u32 numSamplers = samplerIdVec.size();
         bindless.addBindlessResource(
             BindlessResource {
                 .name = "sampler",

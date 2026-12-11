@@ -7,6 +7,7 @@ namespace VkRenderer::RenderLoop
         Repeat,
         MirroredRepeat,
         Clamped,
+		NearestRepeat,
         None
     };
 }

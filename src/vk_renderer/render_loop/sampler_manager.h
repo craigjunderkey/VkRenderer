@@ -10,7 +10,7 @@ namespace VkRenderer::RenderLoop
     class SamplerManager
     {
     private:
-        std::array<vk::raii::Sampler, SamplerName::None> samplers_ { nullptr, nullptr, nullptr };
+        std::array<vk::raii::Sampler, SamplerName::None> samplers_ { nullptr, nullptr, nullptr, nullptr };
     
     public:
         Result<Unit, ErrorMessage> makeSamplers(App& app);

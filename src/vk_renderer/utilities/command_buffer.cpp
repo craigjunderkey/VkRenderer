@@ -353,20 +353,22 @@ namespace VkRenderer::Utilities
         cmdBuffer->bindDescriptorSets(
             vk::PipelineBindPoint::eGraphics, *app.pipelines.get("particle_render").layout, 0,
             {
+				*app.resources.bindless().getDescriptorSet(),
                 *app.descriptorSets[app.frameIndex]
             },
             nullptr
         );
 
         // push constants
-		auto pushConstants = Particles::ParticleSystemPushConstants {
-			.viewProjection = app.projection * app.view
+		Particles::ParticleSystemPushConstants pushConstants = {
+			.viewProjection = app.projection * app.view,
+			.particleMaterialId = app.resources.bindless().getIndex("material", "snowflake").unwrap()
 		};
 		
         cmdBuffer.pushConstants<Particles::ParticleSystemPushConstants>(
             pushConstants,
             **app.pipelines.get("particle_render").layout,
-            vk::ShaderStageFlagBits::eVertex
+            vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment
         );
 
         // draw points
