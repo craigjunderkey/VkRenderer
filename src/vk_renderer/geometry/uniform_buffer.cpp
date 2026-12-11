@@ -36,7 +36,7 @@ namespace VkRenderer::Geometry
         PerFrameInfo ubo {
             .view = app.view,
             .projection = app.projection,
-            .env = app.environment,
+            .env = *app.environment,
             .dt = FRAME_TIME_SEC
         };
     

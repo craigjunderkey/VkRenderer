@@ -100,7 +100,7 @@ namespace VkRenderer
         SamplerManager samplers = SamplerManager();
         GameLoop loop = GameLoop(*this);
         CameraController camera = CameraController(RenderLoop::Camera(), this->inputs);
-        Environment environment = Environment();
+        Environment* environment = nullptr;
         FrameRecorder frameRecorder = FrameRecorder();
 
         // post-processing

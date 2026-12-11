@@ -5,88 +5,132 @@
 #include "animations/spin.h"
 #include "animations/wobble.h"
 #include "light_helper.h"
+#include "../particles/init_particles.h"
 
 namespace VkRenderer::RenderLoop
 {
-    void GameLoop::initialize()
-    {
-        // input setup
-        this->app_.inputs.keyboard().registerAction("quit", { GLFW_KEY_Q });
-        this->app_.inputs.keyboard().registerAction("free_mouse", { GLFW_KEY_ESCAPE });
-        this->app_.inputs.keyboard().registerAction("screenshot", { GLFW_KEY_F2 });
+	static Scene buildScene1(App& app)
+	{
+		Scene scene {};
 
-        // camera setup
-        this->app_.camera.handle.setTransform(
-            CameraTransform {
-                .pos = vec3(0.0f, 2.0f, 3.0f),
-                .xRot = -glm::pi<f32>() / 7,
-                .yRot = 0.0f
-            }
-        );
+		// camera setup
+		scene.initialCameraTransform = CameraTransform {
+			.pos = vec3(0.0f, 2.0f, 3.0f),
+			.xRot = -glm::pi<f32>() / 7,
+			.yRot = 0.0f
+		};
 
-        // build scene
-        this->scene_.emplace_back(
+		// add objects
+		scene.objects = std::vector<RenderObject> {};
+		scene.objects.emplace_back(
             RenderObject(
                 "sphere",
                 "coulter",
                 Transform { .s { 0.4f, 0.4f, 0.4f } },
                 std::make_unique<Animations::Wobble>(Animations::Wobble(0.785, 0.5f, 0.0f))
-            )
-        );
-        this->scene_.emplace_back(
+				)
+			);
+        scene.objects.emplace_back(
             RenderObject(
                 "utah_teapot",
                 "laurent",
                 Transform { .t { 0.0f, 0.5f, 1.25f }, .r { 0.0f, -0.4f, 0.0f }, .s { 0.15f, 0.15f, 0.15f} },
                 std::make_unique<Animations::Spin>(Animations::Spin(-0.785f))
-            )
-        );
-        this->scene_[1].addChild(
+				)
+			);
+        scene.objects[1].addChild(
             RenderObject(
                 "utah_teapot",
                 "fantl",
                 Transform { .t { 0.0f, 3.5f, 0.0f }, .s { 0.5f, 0.5f, 0.5f } },
                 std::make_unique<Animations::Spin>(Animations::Spin(1.65f))
-            )
-        );
+				)
+			);
 
-        // add lights
-        {
-            PointLight& light = this->app_.environment.pointLights[this->app_.environment.numPointLights];
+		// add lights
+		scene.environment = Environment {};
+		{
+            PointLight& light = scene.environment.pointLights[scene.environment.numPointLights];
             light = PointLight {
                 .posWorld = vec3(0.0f, 1.0f, 3.0f),
                 .attenuationFactors = LightHelper::attenuationFactorsFromRadius(25.0f)
             };
-            this->app_.environment.numPointLights++;
+            scene.environment.numPointLights++;
         }
         {
-            PointLight& light = this->app_.environment.pointLights[this->app_.environment.numPointLights];
+            PointLight& light = scene.environment.pointLights[scene.environment.numPointLights];
             light = PointLight {
                 .posWorld = vec3(0.0f, 3.0f, -0.5f),
                 .attenuationFactors = LightHelper::attenuationFactorsFromRadius(10.0f)
             };
-            this->app_.environment.numPointLights++;
+            scene.environment.numPointLights++;
         }
         {
             DirectionalLight& light =
-                this->app_.environment.directionalLights[this->app_.environment.numDirectionalLights];
+                scene.environment.directionalLights[scene.environment.numDirectionalLights];
             light = DirectionalLight { .dirWorld = glm::normalize(vec3(-3.0f, 3.0f, -1.0f)) };
-            this->app_.environment.numDirectionalLights++;
+            scene.environment.numDirectionalLights++;
         }
         {
-            SpotLight& light = this->app_.environment.spotLights[this->app_.environment.numSpotLights];
+            SpotLight& light = scene.environment.spotLights[scene.environment.numSpotLights];
             light = SpotLight {
                 .posWorld = vec3(0.0f, -3.0f, 1.0f),
                 .dirWorld = glm::normalize(vec3(0.0f, 3.0f, -1.0f)),
                 .cosInner = glm::cos(glm::pi<f32>() / 6.0f),
                 .cosOuter = glm::cos(glm::pi<f32>() / 4.0f)
             };
-            this->app_.environment.numSpotLights++;
+            scene.environment.numSpotLights++;
         }
 
-        // set skybox
-        this->app_.environment.skyboxTexId = this->app_.resources.bindless().getIndex("cubemap", "skybox").unwrap();
-        this->app_.environment.skyboxSamplerId = this->app_.resources.bindless().getIndex("sampler", "clamped").unwrap();
+		// set skybox
+        scene.environment.skyboxTexId = app.resources.bindless().getIndex("cubemap", "skybox").unwrap();
+        scene.environment.skyboxSamplerId = app.resources.bindless().getIndex("sampler", "clamped").unwrap();
+
+		return scene;
+	}
+
+	static Scene buildScene2(App& app)
+	{
+		Scene scene = {};
+
+		// camera setup
+		scene.initialCameraTransform = CameraTransform {
+			.pos = vec3(0.0f, 2.0f, 3.0f),
+			.xRot = -glm::pi<f32>() / 7,
+			.yRot = 0.0f
+		};
+
+		// add objects
+		scene.objects = std::vector<RenderObject> {};
+		
+		// add light
+		scene.environment = Environment {};
+		{
+            DirectionalLight& light =
+                scene.environment.directionalLights[scene.environment.numDirectionalLights];
+            light = DirectionalLight { .dirWorld = glm::normalize(vec3(-3.0f, 3.0f, -1.0f)) };
+            scene.environment.numDirectionalLights++;
+        }
+		
+		// set skybox
+		scene.environment.skyboxTexId = app.resources.bindless().getIndex("cubemap", "skybox").unwrap();
+        scene.environment.skyboxSamplerId = app.resources.bindless().getIndex("sampler", "clamped").unwrap();
+
+		return scene;
+	}
+	
+    void GameLoop::initialize()
+    {
+        // input setup
+        this->app_.inputs.keyboard().registerAction("quit", { GLFW_KEY_Q });
+        this->app_.inputs.keyboard().registerAction("free_mouse", { GLFW_KEY_ESCAPE });
+        this->app_.inputs.keyboard().registerAction("screenshot", { GLFW_KEY_F2 });
+		this->app_.inputs.keyboard().registerAction("next_scene", { GLFW_KEY_E });
+
+		// build scenes
+		this->sceneList_.emplace_back(std::move(buildScene1(this->app_)));
+		this->sceneList_.emplace_back(std::move(buildScene2(this->app_)));
+		this->setScene(1);
     }
 
     void GameLoop::startFrame()
@@ -125,9 +169,11 @@ namespace VkRenderer::RenderLoop
             this->app_.inputs.mouse().setCursorMode(CursorMode::Locked);
         if (this->app_.inputs.keyboard().pressed("screenshot"))
             this->app_.frameRecorder.enqueueFrameCapture();
-        
+		if (this->app_.inputs.keyboard().pressed("next_scene"))
+			this->setScene((this->activeSceneIndex_ + 1) % this->sceneList_.size());
+		
         // animate each object in the scene
-        for (RenderObject& obj : this->scene_)
+        for (RenderObject& obj : this->scene().objects)
         {
             animateObject(obj, delta);
         }
@@ -135,7 +181,7 @@ namespace VkRenderer::RenderLoop
 
     void GameLoop::draw(vk::raii::CommandBuffer& commandBuffer)
     {
-        for (const RenderObject& obj : this->scene_)
+        for (const RenderObject& obj : this->scene().objects)
         {
             GameLoop::submitDraw(this->app_, commandBuffer, obj);
             
@@ -167,7 +213,16 @@ namespace VkRenderer::RenderLoop
             0, sizeof(ScenePushConstants), &pushConstants
         );
         
-        // draw the damn thing
+        // draw the thing
         commandBuffer.drawIndexed(mesh.data.numIndices, 1, 0, 0, 0);
     }
+
+	void GameLoop::setScene(u32 sceneIndex)
+	{
+		this->activeSceneIndex_ = sceneIndex;
+		Scene& activeScene = this->sceneList_[sceneIndex];
+		this->app_.environment = &activeScene.environment;
+		this->app_.camera.handle.setTransform(activeScene.initialCameraTransform);
+		initializeParticleSystem(this->app_, this->app_.particleSystem).unwrap();
+	}
 }

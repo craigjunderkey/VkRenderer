@@ -12,6 +12,56 @@ namespace VkRenderer::Particles
     using Geometry::FatBuffer;
     using namespace Utilities;
 
+
+	Result<Unit, ErrorMessage> initializeParticleSystem(App& app, ParticleSystem& particleSystem)
+	{
+		auto generateInitialParticleData = [] (u32 numParticles, f32 axisSize, f32 minRadius, f32 maxRadius)
+        {
+			std::random_device randomDevice {};
+			std::mt19937 randomGenerator { randomDevice() };
+			std::uniform_real_distribution<float> randomPosition { 0.0f, axisSize };
+			std::uniform_real_distribution<float> randomRadius { minRadius, maxRadius };
+			
+            std::vector<Particle> particles(numParticles);
+			
+            for (u32 i = 0; i < numParticles; i++)
+            {
+                particles[i] = Particle();
+                particles[i].posRadius.x = randomPosition(randomGenerator);
+                particles[i].posRadius.y = 2.0f;
+                particles[i].posRadius.z = randomPosition(randomGenerator);
+				particles[i].posRadius.w = randomRadius(randomGenerator);
+            }
+
+            return particles;
+        };
+ 
+		std::vector<Particle> initialParticleData
+			= generateInitialParticleData(
+				particleSystem.numParticles,
+				particleSystem.axisSize,
+				particleSystem.iceRadius,
+				particleSystem.snowRadius);
+
+		// copy initial (CPU) particle data to all (GPU) particle buffers
+        auto copyResult = [&app, &buffers = particleSystem.buffers, &initialParticleData]
+            -> Result<Unit, ErrorMessage>
+        {
+            StagedCopy copy(app);
+            copy.begin(initialParticleData.data(), initialParticleData.size() * sizeof(Particle));
+            for (FatBuffer& buffer : buffers)
+            {
+                copy.addDst(*buffer);
+            }
+            CHECK(copy.end());
+            
+            return Ok();
+        }();
+        CHECK(copyResult);
+
+		return Ok();
+	}
+	
     Result<ParticleSystem, ErrorMessage> createParticleSystem(App& app, u32 numParticles)
     {
         ParticleSystem particleSystem = {
@@ -52,46 +102,48 @@ namespace VkRenderer::Particles
         particleSystem.buffers = bufferCreateResult.take();
 
         // initialize particle data
-        auto generateInitialParticleData = [] (u32 numParticles, f32 axisSize, f32 minRadius, f32 maxRadius)
-        {
-			std::random_device randomDevice {};
-			std::mt19937 randomGenerator { randomDevice() };
-			std::uniform_real_distribution<float> randomPosition { 0.0f, axisSize };
-			std::uniform_real_distribution<float> randomRadius { minRadius, maxRadius };
+        // auto generateInitialParticleData = [] (u32 numParticles, f32 axisSize, f32 minRadius, f32 maxRadius)
+        // {
+		// 	std::random_device randomDevice {};
+		// 	std::mt19937 randomGenerator { randomDevice() };
+		// 	std::uniform_real_distribution<float> randomPosition { 0.0f, axisSize };
+		// 	std::uniform_real_distribution<float> randomRadius { minRadius, maxRadius };
 			
-            std::vector<Particle> particles(numParticles);
+        //     std::vector<Particle> particles(numParticles);
 			
-            for (u32 i = 0; i < numParticles; i++)
-            {
-                particles[i] = Particle();
-                particles[i].posRadius.x = randomPosition(randomGenerator);
-                particles[i].posRadius.y = 2.0f;
-                particles[i].posRadius.z = randomPosition(randomGenerator);
-				particles[i].posRadius.w = randomRadius(randomGenerator);
-            }
+        //     for (u32 i = 0; i < numParticles; i++)
+        //     {
+        //         particles[i] = Particle();
+        //         particles[i].posRadius.x = randomPosition(randomGenerator);
+        //         particles[i].posRadius.y = 2.0f;
+        //         particles[i].posRadius.z = randomPosition(randomGenerator);
+		// 		particles[i].posRadius.w = randomRadius(randomGenerator);
+        //     }
 
-            return particles;
-        };
+        //     return particles;
+        // };
  
-		std::vector<Particle> initialParticleData
-			= generateInitialParticleData(numParticles, particleSystem.axisSize, particleSystem.iceRadius, particleSystem.snowRadius);
+		// std::vector<Particle> initialParticleData
+		// 	= generateInitialParticleData(numParticles, particleSystem.axisSize, particleSystem.iceRadius, particleSystem.snowRadius);
 
-        // copy initial (CPU) particle data to all (GPU) particle buffers
-        auto copyResult = [&app, &buffers = particleSystem.buffers, &initialParticleData]
-            -> Result<Unit, ErrorMessage>
-        {
-            StagedCopy copy(app);
-            copy.begin(initialParticleData.data(), initialParticleData.size() * sizeof(Particle));
-            for (FatBuffer& buffer : buffers)
-            {
-                copy.addDst(*buffer);
-            }
-            CHECK(copy.end());
+        // // copy initial (CPU) particle data to all (GPU) particle buffers
+        // auto copyResult = [&app, &buffers = particleSystem.buffers, &initialParticleData]
+        //     -> Result<Unit, ErrorMessage>
+        // {
+        //     StagedCopy copy(app);
+        //     copy.begin(initialParticleData.data(), initialParticleData.size() * sizeof(Particle));
+        //     for (FatBuffer& buffer : buffers)
+        //     {
+        //         copy.addDst(*buffer);
+        //     }
+        //     CHECK(copy.end());
             
-            return Ok();
-        }();
-        CHECK(copyResult);
+        //     return Ok();
+        // }();
+        // CHECK(copyResult);
 
+		CHECK(initializeParticleSystem(app, particleSystem));
+		
         return particleSystem;
     }
 

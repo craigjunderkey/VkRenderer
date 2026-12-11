@@ -275,9 +275,9 @@ namespace VkRenderer::Utilities
         cmdBuffer.bindMesh(mesh);
         
         // draw each point light
-        for (u32 i = 0; i < app.environment.numPointLights; i++)
+        for (u32 i = 0; i < app.environment->numPointLights; i++)
         {
-            const PointLight& light = app.environment.pointLights[i];
+            const PointLight& light = app.environment->pointLights[i];
             DebugLightPushConstants pushConstants {
                 .mvp = app.projection * app.view * glm::translate(mat4(1.0f), light.posWorld),
                 .color = vec4(light.components.diffuse, 1.0f),
@@ -298,9 +298,9 @@ namespace VkRenderer::Utilities
         cmdBuffer.bindMesh(mesh);
 
         // draw each spot light
-        for (u32 i = 0; i < app.environment.numSpotLights; i++)
+        for (u32 i = 0; i < app.environment->numSpotLights; i++)
         {
-            const SpotLight& light = app.environment.spotLights[i];
+            const SpotLight& light = app.environment->spotLights[i];
             
             // model matrix follows light direction and uses x+ for orientation
             mat4 model = mat4(1.0f);
