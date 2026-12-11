@@ -72,7 +72,7 @@ namespace VkRenderer::Particles
 
             return particles;
         };
-
+ 
 		std::vector<Particle> initialParticleData
 			= generateInitialParticleData(numParticles, particleSystem.axisSize, particleSystem.iceRadius, particleSystem.snowRadius);
 

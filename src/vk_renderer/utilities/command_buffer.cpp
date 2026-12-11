@@ -359,10 +359,10 @@ namespace VkRenderer::Utilities
         );
 
         // push constants
-        auto pushConstants = Particles::ParticleSystemPushConstants{
-            .viewProjection = app.projection * app.view
-        };
-
+		auto pushConstants = Particles::ParticleSystemPushConstants {
+			.viewProjection = app.projection * app.view
+		};
+		
         cmdBuffer.pushConstants<Particles::ParticleSystemPushConstants>(
             pushConstants,
             **app.pipelines.get("particle_render").layout,
@@ -370,9 +370,7 @@ namespace VkRenderer::Utilities
         );
 
         // draw points
-        //cmdBuffer->bindVertexBuffers(0, **app.particleSystem.buffers[app.frameIndex], { 0 });
-		//cmdBuffer->draw(app.particleSystem.numParticles, 1, 0, 0);
-		const Geometry::Mesh& particleMesh = app.resources.get<Geometry::Mesh>("sphere");
+		const Geometry::Mesh& particleMesh = app.resources.get<Geometry::Mesh>("billboard");
 		cmdBuffer.bindMesh(particleMesh);
 		cmdBuffer.drawMesh(particleMesh, app.particleSystem.numParticles);
     }

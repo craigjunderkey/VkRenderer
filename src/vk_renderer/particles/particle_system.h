@@ -17,6 +17,6 @@ namespace VkRenderer::Particles
 
     struct ParticleSystemPushConstants
     {
-        mat4 viewProjection = {};
+        mat4 viewProjection = {}; // actually view
     };
 }

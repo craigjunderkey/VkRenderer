@@ -9,3 +9,6 @@ screenshots
 # visual studio
 .vs/*
 cpp.hint
+
+# emacs
+*#

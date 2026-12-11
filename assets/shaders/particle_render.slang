@@ -9,7 +9,7 @@ struct ParticleFrame
 
 struct ParticleSystemPushConstants
 {
-    float4x4 viewProjection;
+    float4x4 viewProjection; // actually view
 };
 
 struct ParticleVertOut
@@ -27,14 +27,10 @@ ParticleVertOut mainVertex(VSInput vertIn, uint instanceId : SV_InstanceID)
 	Particle particle = frame.currParticles[instanceId];
     ParticleVertOut vertOut;
 
-	// TODO(craigj): We're getting a warning about unused vertex attributes.
-	// That's because we don't use the normal or UV coords from VSInput.
-	// So we need a new vertex input and a mesh to match it.
-	
-	vertOut.position = float4(particle.posRadius.w * vertIn.inPosition, 1.0);
-	vertOut.position = float4(particle.posRadius.xyz, 0.0) + vertOut.position;
+	vertOut.position = float4(particle.posRadius.xyz, 1.0);
 	vertOut.position = mul(constants.viewProjection, vertOut.position);
-
+	vertOut.position += float4(particle.posRadius.w * vertIn.inPosition, 0.0);
+	
 	return vertOut;
 }
 
