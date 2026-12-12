@@ -19,3 +19,7 @@ This is a general-purpose Vulkan renderer with a small buffet's worth of engine 
 ## How to build
 
 Open a terminal in the directory containing `src/`.  Enter `./compile` to run the build script;  enter `./run` to run the program.  Note that the first time building may take a while since a bunch of headers need to precompile.
+
+## AI disclaimer
+
+This project (including any documentation, whatever) is written without the use of generative AI.  [All I have are my scruples](https://codeberg.org/ethical-foss/ai-free-foss-alternatives/src/branch/main/why_not_llms.md).
