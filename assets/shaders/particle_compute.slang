@@ -10,6 +10,8 @@ struct ParticleFrame
 struct ParticleSystemPushConstants
 {
     float4x4 viewProjection;
+	uint particleMaterialId;
+	uint numStepsPerFrame;
 };
 
 #define PARTICLES_PER_WORKGROUP 256
@@ -26,10 +28,16 @@ ParameterBlock<ParticleFrame> frame;
 void applyForces(uint3 threadId : SV_DispatchThreadID)
 {
     uint i = threadId.x;
+	float timeStep = frame.data.dt / constants.numStepsPerFrame;
     frame.currParticles[i].velocity.y = max(
-        frame.currParticles[i].velocity.y - 9.8f,   // acceleration due to gravity
-        TERMINAL_VELOCITY                           // terminal velocity
+        frame.currParticles[i].velocity.y - 9.8f* timeStep,	    // acceleration due to gravity
+        TERMINAL_VELOCITY										// terminal velocity
     );
+
+	// if (i == 0)
+	// {
+	// 	printf("ping: %f", frame.currParticles[i].velocity.y);
+	// }
 }
 
 [shader("compute")]
@@ -37,14 +45,20 @@ void applyForces(uint3 threadId : SV_DispatchThreadID)
 void updatePositions(uint3 threadId : SV_DispatchThreadID)
 {
     uint i = threadId.x;
+	float timeStep = frame.data.dt / constants.numStepsPerFrame;
 
     frame.currParticles[i].posRadius =
-        frame.prevParticles[i].posRadius +
-        frame.prevParticles[i].velocity * frame.data.dt;
-
+        frame.currParticles[i].posRadius +
+        frame.currParticles[i].velocity * timeStep;
+	
     frame.currParticles[i].posRadius.y = max(
         frame.currParticles[i].posRadius.y,
         FLOOR_PLANE
     );
+
+	// if (i == 0)
+	// {
+	// 	printf("pong: %f", frame.currParticles[i].posRadius.y);
+	// }
 }
 

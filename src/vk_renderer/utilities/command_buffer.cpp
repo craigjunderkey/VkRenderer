@@ -73,44 +73,87 @@ namespace VkRenderer::Utilities
         cmdBuffer->reset();
         cmdBuffer->begin({});
 
-        // 3. dispatch compute in sequence
-        MemoryState memState;
-        auto doParticlePipeline = [&memState, &cmdBuffer, &app]
-            (const char* pipelineName)
+		// 3. copy previous buffer to current buffer
+		app.device.resetFences(*app.particleSystem.bufferCopyFence);
+
+		auto bufferCopy = vk::BufferCopy { .size = app.particleSystem.buffers[0].size };
+		cmdBuffer->copyBuffer(
+			*app.particleSystem.buffers[(app.frameIndex + 1) % MAX_FRAMES_IN_FLIGHT],
+			*app.particleSystem.buffers[app.frameIndex],
+		    vk::BufferCopy { .size = app.particleSystem.buffers[0].size });		
+		cmdBuffer->end();
+
+		app.graphicsQueue.queue.submit(
+			vk::SubmitInfo { .commandBufferCount = 1, .pCommandBuffers = &**cmdBuffer },
+			*app.particleSystem.bufferCopyFence
+			);
+
+		auto copyWaitResult = app.device.waitForFences(
+			*app.particleSystem.bufferCopyFence,
+			true,
+			DISABLE_TIMEOUT);
+		CHECK(castVkResult(copyWaitResult));
+		
+        // 4. dispatch compute in sequence
+		cmdBuffer->reset();
+		cmdBuffer->begin({});
+
+		auto doParticlePipeline = [&cmdBuffer, &app]
+            (const char* pipelineName, bool isFirstRunOfFrame)
         {
-            memState = cmdBuffer.addMemoryBarrier(memState,
-                {
-                    .accessMask = vk::AccessFlagBits2::eShaderStorageRead
-                        | vk::AccessFlagBits2::eShaderStorageWrite,
-                    .stageMask = vk::PipelineStageFlagBits2::eComputeShader
-                }
-            );
+			auto writeThenReadWriteMemoryBarrier = vk::MemoryBarrier2 {
+				.srcStageMask	= vk::PipelineStageFlagBits2::eComputeShader,
+				.srcAccessMask	= vk::AccessFlagBits2::eShaderStorageWrite,
+				.dstStageMask	= vk::PipelineStageFlagBits2::eComputeShader,
+				.dstAccessMask	= vk::AccessFlagBits2::eShaderStorageRead
+				                  | vk::AccessFlagBits2::eShaderStorageWrite
+			};
 
-            // 3a. bind compute pipeline
-            FatPipeline& pipeline = app.pipelines.get(pipelineName);
-            cmdBuffer->bindPipeline(vk::PipelineBindPoint::eCompute, *pipeline);
+		    cmdBuffer->pipelineBarrier2(vk::DependencyInfo {
+					.memoryBarrierCount = 1,
+					.pMemoryBarriers = &writeThenReadWriteMemoryBarrier
+				});
+			
+				
+			// 4a. bind compute pipeline
+			FatPipeline& pipeline = app.pipelines.get(pipelineName);
+			cmdBuffer->bindPipeline(vk::PipelineBindPoint::eCompute, *pipeline);
 
-            // 3b. update per-frame descriptor set
-            cmdBuffer->bindDescriptorSets(
-                vk::PipelineBindPoint::eCompute,
-                **pipeline.layout,
-                0,
-                { *app.descriptorSets[app.frameIndex] },
-                {}
-            );
+			if (isFirstRunOfFrame)
+			{
+				// 4b. update per-frame descriptor set
+				cmdBuffer->bindDescriptorSets(
+					vk::PipelineBindPoint::eCompute,
+					**pipeline.layout,
+					0,
+					{ *app.descriptorSets[app.frameIndex] },
+					{}
+					);
 
-            // 3c. dispatch compute
+				// 4c. push constant
+				Particles::ParticleSystemPushConstants pushConstants = {
+					.numStepsPerFrame = app.particleSystem.numStepsPerFrame
+				};
+				cmdBuffer.pushConstants<Particles::ParticleSystemPushConstants>(
+					pushConstants, **pipeline.layout, vk::ShaderStageFlagBits::eCompute);
+			}
+
+			// 4d. dispatch compute
             // TODO(craigj): Log a warning if we round down the number of particles.
             cmdBuffer->dispatch(app.particleSystem.numParticles / PARTICLES_PER_WORKGROUP, 1, 1);
+
         };
 
-        doParticlePipeline("particle_compute_forces");
-        doParticlePipeline("particle_compute_positions");
-
-        // 4. end command buffer
+		for (u32 i = 0; i < app.particleSystem.numStepsPerFrame; i++)
+		{
+			doParticlePipeline("particle_compute_forces", i == 0);
+			doParticlePipeline("particle_compute_positions", false);
+		}
+		
+        // 5. end command buffer
         cmdBuffer->end();
         
-        // 5. submit to graphics queue
+        // 6. submit to graphics queue
         vk::SubmitInfo submitInfo {
             .commandBufferCount = 1,
             .pCommandBuffers = &**cmdBuffer,
@@ -362,7 +405,8 @@ namespace VkRenderer::Utilities
         // push constants
 		Particles::ParticleSystemPushConstants pushConstants = {
 			.viewProjection = app.projection * app.view,
-			.particleMaterialId = app.resources.bindless().getIndex("material", "snowflake").unwrap()
+			.particleMaterialId = app.resources.bindless().getIndex("material", "snowflake").unwrap(),
+			.numStepsPerFrame = app.particleSystem.numStepsPerFrame
 		};
 		
         cmdBuffer.pushConstants<Particles::ParticleSystemPushConstants>(

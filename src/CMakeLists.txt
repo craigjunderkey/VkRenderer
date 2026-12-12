@@ -45,9 +45,11 @@ target_precompile_headers(
 )
 
 # copy resources
-add_custom_command(
-    TARGET ${PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-    "${CMAKE_CURRENT_SOURCE_DIR}/../assets"
-    "${CMAKE_CURRENT_BINARY_DIR}/../${PROJECT_NAME}/assets"
-)
+if (NOT LINUX)
+    add_custom_command(
+        TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/../assets"
+        "${CMAKE_CURRENT_BINARY_DIR}/../${PROJECT_NAME}/assets"
+    )
+endif()

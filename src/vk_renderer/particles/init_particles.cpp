@@ -69,7 +69,8 @@ namespace VkRenderer::Particles
 			.axisSize = 2.0f,
 			.numCellsPerAxis = 8,
 			.snowRadius = 0.05f,
-			.iceRadius = 0.025f
+			.iceRadius = 0.025f,
+			.numStepsPerFrame = 166 // at 60fps, this is about 10^-4
 		};
         
         // create particle buffers
@@ -83,6 +84,7 @@ namespace VkRenderer::Particles
                     app,
                     sizeof(Particle) * numParticles,
                     vk::BufferUsageFlagBits::eTransferDst
+					    | vk::BufferUsageFlagBits::eTransferSrc
                         | vk::BufferUsageFlagBits::eStorageBuffer
                         | vk::BufferUsageFlagBits::eVertexBuffer,
                     vk::MemoryPropertyFlagBits::eDeviceLocal
@@ -101,48 +103,15 @@ namespace VkRenderer::Particles
         CHECK_KEEP(bufferCreateResult);
         particleSystem.buffers = bufferCreateResult.take();
 
-        // initialize particle data
-        // auto generateInitialParticleData = [] (u32 numParticles, f32 axisSize, f32 minRadius, f32 maxRadius)
-        // {
-		// 	std::random_device randomDevice {};
-		// 	std::mt19937 randomGenerator { randomDevice() };
-		// 	std::uniform_real_distribution<float> randomPosition { 0.0f, axisSize };
-		// 	std::uniform_real_distribution<float> randomRadius { minRadius, maxRadius };
-			
-        //     std::vector<Particle> particles(numParticles);
-			
-        //     for (u32 i = 0; i < numParticles; i++)
-        //     {
-        //         particles[i] = Particle();
-        //         particles[i].posRadius.x = randomPosition(randomGenerator);
-        //         particles[i].posRadius.y = 2.0f;
-        //         particles[i].posRadius.z = randomPosition(randomGenerator);
-		// 		particles[i].posRadius.w = randomRadius(randomGenerator);
-        //     }
-
-        //     return particles;
-        // };
- 
-		// std::vector<Particle> initialParticleData
-		// 	= generateInitialParticleData(numParticles, particleSystem.axisSize, particleSystem.iceRadius, particleSystem.snowRadius);
-
-        // // copy initial (CPU) particle data to all (GPU) particle buffers
-        // auto copyResult = [&app, &buffers = particleSystem.buffers, &initialParticleData]
-        //     -> Result<Unit, ErrorMessage>
-        // {
-        //     StagedCopy copy(app);
-        //     copy.begin(initialParticleData.data(), initialParticleData.size() * sizeof(Particle));
-        //     for (FatBuffer& buffer : buffers)
-        //     {
-        //         copy.addDst(*buffer);
-        //     }
-        //     CHECK(copy.end());
-            
-        //     return Ok();
-        // }();
-        // CHECK(copyResult);
-
+		// initialize particle data
 		CHECK(initializeParticleSystem(app, particleSystem));
+
+		// create particle buffer copy fence
+		auto fenceCreateResult = app.vkResFactory
+			.get<Resources::FenceFactory>()
+			.create({ .startSignaled = false });
+		CHECK_KEEP(fenceCreateResult);
+		particleSystem.bufferCopyFence = fenceCreateResult.take();
 		
         return particleSystem;
     }
@@ -153,9 +122,17 @@ namespace VkRenderer::Particles
         auto layoutResult = [&descriptorSet = app.descriptorSetLayout, &device = app.device]
             -> Result<std::shared_ptr<vk::raii::PipelineLayout>, ErrorMessage>
         {
+			vk::PushConstantRange pushConstantRange = {
+				.stageFlags = vk::ShaderStageFlagBits::eCompute,
+				.offset = 0,
+				.size = sizeof(ParticleSystemPushConstants)
+			};
+			
             vk::PipelineLayoutCreateInfo layoutCreateInfo {
                 .setLayoutCount = 1,
-                .pSetLayouts = &*descriptorSet
+                .pSetLayouts = &*descriptorSet,
+				.pushConstantRangeCount = 1,
+				.pPushConstantRanges = &pushConstantRange
             };
             auto layoutResult = castVkResult(device.createPipelineLayout(layoutCreateInfo));
             CHECK_KEEP(layoutResult);

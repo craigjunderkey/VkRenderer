@@ -10,21 +10,25 @@ namespace VkRenderer::Utilities
         void* pUserData
     )
     {
+		std::string_view vulkanMessage = pCallbackData->pMessage;
+		
 		if (strcmp(pCallbackData->pMessageIdName, "VVL-DEBUG-PRINTF") == 0)
 		{
-			log({ .channel = "vulkan" }, "<PRINTF>  {}", pCallbackData->pMessage);
+			std::string_view printfMessageMinusNewline =
+				{ pCallbackData->pMessage, vulkanMessage.length() - 1 };
+			log({ .channel = "vulkan" }, "<PRINTF>  {}", printfMessageMinusNewline);
 		}
 	    else if (messageSeverity >= vk::DebugUtilsMessageSeverityFlagBitsEXT::eError)
         {
-            err({ .channel = "vulkan" }, "<{}>  {}", viewVkMessageType(messageTypes), pCallbackData->pMessage);
+            err({ .channel = "vulkan" }, "<{}>  {}", viewVkMessageType(messageTypes), vulkanMessage);
         }
         else if (messageSeverity >= vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning)
         {
-            warn({ .channel = "vulkan", .verbosity = 1 }, "<{}>  {}", viewVkMessageType(messageTypes), pCallbackData->pMessage);
+            warn({ .channel = "vulkan", .verbosity = 1 }, "<{}>  {}", viewVkMessageType(messageTypes), vulkanMessage);
         }
         else
         {
-			log({ .channel = "vulkan", .verbosity = 2 }, "<{}>  {}", viewVkMessageType(messageTypes), pCallbackData->pMessage);
+			log({ .channel = "vulkan", .verbosity = 2 }, "<{}>  {}", viewVkMessageType(messageTypes), vulkanMessage);
         }
 
         return vk::False;

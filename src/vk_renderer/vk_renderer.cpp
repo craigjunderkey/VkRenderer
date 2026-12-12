@@ -166,6 +166,7 @@ namespace VkRenderer
             if (timeElapsed < FRAME_TIME_MS) continue;
 
             // start of frame
+			log({ .channel = "engine", .verbosity = 2 }, "--frame {}", frameIndex);
             startTime = nowTime;
             this->inputs.startFrame();
             this->loop.startFrame();
