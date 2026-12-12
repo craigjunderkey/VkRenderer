@@ -1,3 +1,4 @@
 touch CMakeLists.txt
 touch src/CMakeLists.txt
+cmake -B build --preset default
 cmake --build --preset=default
