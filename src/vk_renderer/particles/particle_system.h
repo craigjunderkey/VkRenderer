@@ -15,6 +15,7 @@ namespace VkRenderer::Particles
 		f32 snowRadius = 0.0f;   // corresponds to r_s
 		f32 iceRadius = 0.0f;    // corresponds to r_i
 		u32 numStepsPerFrame = 0;
+		f32 billboardAspectRatio = 0.0f;
     };
 
     struct ParticleSystemPushConstants
@@ -22,5 +23,6 @@ namespace VkRenderer::Particles
         mat4 viewProjection = {};
 		u32 particleMaterialId;
 		u32 numStepsPerFrame;
+		f32 billboardAspectRatio;
     };
 }

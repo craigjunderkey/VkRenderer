@@ -11,6 +11,8 @@ struct ParticleSystemPushConstants
 {
     float4x4 viewProjection;
 	uint particleMaterialId;
+	uint numStepsPerFrame;
+	float billboardAspectRatio;
 };
 
 struct ParticleVertOut
@@ -32,7 +34,10 @@ ParticleVertOut mainVertex(VSInput vertIn, uint instanceId : SV_InstanceID)
 
 	vertOut.position = float4(particle.posRadius.xyz, 1.0);
 	vertOut.position = mul(constants.viewProjection, vertOut.position);
-	vertOut.position += float4(particle.posRadius.w * vertIn.inPosition, 0.0);
+	vertOut.position += float4(particle.posRadius.w * vertIn.inPosition.x / constants.billboardAspectRatio,
+							   particle.posRadius.w * vertIn.inPosition.y,
+							   0.0,
+							   0.0);
 
 	vertOut.textureCoordinates = vertIn.texCoord;
 	

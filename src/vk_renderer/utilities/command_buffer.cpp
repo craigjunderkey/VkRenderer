@@ -403,10 +403,14 @@ namespace VkRenderer::Utilities
         );
 
         // push constants
+		std::pair<u32, u32> framebufferSize = app.window.getFramebufferSize();
 		Particles::ParticleSystemPushConstants pushConstants = {
 			.viewProjection = app.projection * app.view,
 			.particleMaterialId = app.resources.bindless().getIndex("material", "snowflake").unwrap(),
-			.numStepsPerFrame = app.particleSystem.numStepsPerFrame
+			.numStepsPerFrame = app.particleSystem.numStepsPerFrame,
+			.billboardAspectRatio =
+			    static_cast<f32>(framebufferSize.first)
+			    / static_cast<f32>(framebufferSize.second)
 		};
 		
         cmdBuffer.pushConstants<Particles::ParticleSystemPushConstants>(

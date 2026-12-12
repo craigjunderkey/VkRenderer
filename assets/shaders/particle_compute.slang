@@ -12,6 +12,7 @@ struct ParticleSystemPushConstants
     float4x4 viewProjection;
 	uint particleMaterialId;
 	uint numStepsPerFrame;
+	float billboardAspectRatio;
 };
 
 #define PARTICLES_PER_WORKGROUP 256
